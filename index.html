@@ -1177,7 +1177,6 @@ Start generating now. Output index.html first.`;
     const pe       = document.getElementById('f-pe').value.trim();
     const industry = document.getElementById('f-industry').value.trim();
     const crews    = document.getElementById('f-crews').value.trim();
-    const geo      = document.getElementById('f-geo').value.trim();
     const tech     = document.getElementById('f-tech').value.trim();
     const date     = document.getElementById('f-date').value.trim() || 'Q4 2026';
     const context  = document.getElementById('f-context').value.trim();
@@ -1198,7 +1197,7 @@ PROSPECT
 
 Company: ${name}
 Website: ${website}
-Industry: ${industry || 'Infer from website'}${pe ? `\nPE / Investor Firm: ${pe}` : ''}${crews ? `\nEstimated Field Team: ${crews}` : ''}${geo ? `\nGeographic Footprint: ${geo}` : ''}${tech ? `\nKnown Tech Stack: ${tech}` : ''}
+Industry: ${industry || 'Infer from website'}${pe ? `\nPE / Investor Firm: ${pe}` : ''}${crews ? `\nEstimated Field Team: ${crews}` : ''}${tech ? `\nKnown Tech Stack: ${tech}` : ''}
 Target Meeting: ${date}${context ? `\n\nWhat we already know:\n${context}` : ''}
 
 Salesforce Products to Feature:
