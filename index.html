@@ -844,6 +844,7 @@
         <p>index.html, team.html, exec-summary.html + any photo files<br/>
         or <span class="drop-browse">click to browse</span></p>
       </div>
+      <div id="gemini-rename-banner" style="display:none;font-size:12px;font-weight:700;color:#92400E;background:#FEF9C3;border-radius:8px;padding:10px 12px;margin-top:8px;line-height:1.6;"></div>
 
       <div class="file-list" id="file-list">
         <div class="file-list-header">Files ready to deploy</div>
@@ -1336,10 +1337,12 @@ function renderFileList() {
   const listEl = document.getElementById('file-list');
   const itemsEl = document.getElementById('file-items');
   const actionsEl = document.getElementById('deploy-actions');
+  const banner = document.getElementById('gemini-rename-banner');
 
   if (droppedFiles.length === 0) {
     listEl.classList.remove('visible');
     actionsEl.style.display = 'none';
+    banner.style.display = 'none';
     return;
   }
   listEl.classList.add('visible');
@@ -1355,6 +1358,25 @@ function renderFileList() {
       </button>
     </div>
   `).join('');
+
+  // Detect Gemini's default export names (e.g. "gemini-code-1796247727637.html")
+  // so we can warn before zipping — Netlify needs index.html as the entry point.
+  const REQUIRED = ['index.html', 'team.html', 'exec-summary.html'];
+  const fileNames = droppedFiles.map(f => f.name.toLowerCase());
+  const missing = REQUIRED.filter(r => !fileNames.includes(r));
+  const geminiNamed = droppedFiles.filter(f => /^gemini[-_]?code/i.test(f.name) && !REQUIRED.includes(f.name.toLowerCase()));
+
+  if (missing.length > 0 && geminiNamed.length > 0) {
+    const sorted = [...geminiNamed].sort((a, b) => a.name.localeCompare(b.name));
+    const rows = missing.map((req, i) => {
+      const src = sorted[i] ? sorted[i].name : '(an extra file above)';
+      return `<div style="margin-top:4px;"><code style="background:#FDE68A;border-radius:3px;padding:1px 4px;">${src}</code> → <code style="background:#FDE68A;border-radius:3px;padding:1px 4px;">${req}</code></div>`;
+    }).join('');
+    banner.innerHTML = `⚠ These look like Gemini's default export names — rename them before deploying, or Netlify won't know which file is your homepage (order below matches how Gemini generates them: deck → team → summary; double-check by opening each file):${rows}`;
+    banner.style.display = 'block';
+  } else {
+    banner.style.display = 'none';
+  }
 }
 
 function removeFile(i) {
@@ -1366,6 +1388,7 @@ function clearFiles() {
   renderFileList();
   document.getElementById('deploy-result').classList.remove('visible');
   document.getElementById('file-input').value = '';
+  document.getElementById('gemini-rename-banner').style.display = 'none';
 }
 function formatSize(bytes) {
   if (bytes < 1024) return bytes + ' B';
@@ -1375,6 +1398,11 @@ function formatSize(bytes) {
 
 async function deployFiles() {
   if (droppedFiles.length === 0) return;
+  const banner = document.getElementById('gemini-rename-banner');
+  if (banner.style.display !== 'none') {
+    const proceed = confirm('Your files still have Gemini\'s default names (e.g. "gemini-code-....html"). If you deploy like this, Netlify won\'t know which file is your homepage and links between pages will break.\n\nRename them to index.html / team.html / exec-summary.html first, then re-drop.\n\nDeploy anyway?');
+    if (!proceed) return;
+  }
   const btn = document.getElementById('deploy-btn');
   btn.disabled = true;
   btn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke-linecap="round"/></svg> Packaging...`;
